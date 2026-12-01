@@ -122,6 +122,14 @@ docker_images:
   "{{ key }}": "{{ image }}"
 {% endfor %}
 {% endif %}
+{% if alts_service | default('') != 'scheduler' %}
+{% if tmt_el8_repository_url | default('', true) %}
+tmt_el8_repository_url: {{ tmt_el8_repository_url | to_json(ensure_ascii=false) }}
+{% endif %}
+{% if tmt_el8_repository_gpgkey | default('', true) %}
+tmt_el8_repository_gpgkey: {{ tmt_el8_repository_gpgkey | to_json(ensure_ascii=false) }}
+{% endif %}
+{% endif %}
 {% if worker_type == 'opennebula' %}
 tests_base_dir: "{{ opennebula_tests_base_dir }}"
 {% if opennebula_rpc_endpoint and opennebula_username and opennebula_password and opennebula_vm_group and opennebula_network %}

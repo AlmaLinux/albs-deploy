@@ -45,6 +45,11 @@ docker_images:
   almalinux-10: "almalinux/10-init:10"
   almalinux-10-kitten: "almalinux/10-kitten-init:10-kitten"
 
+# Signed fmf RPMs for tmt tasks in AlmaLinux 8 containers. DNF expands
+# the literal $basearch inside the test container.
+tmt_el8_repository_url: "https://build.almalinux.org/pulp/content/copr/eabdullin1-ALTS-almalinux-8-$basearch-dr/"
+# The AlmaLinux 8 init image already trusts the RPM signing key (CED7258B).
+
 celery_log_file_dir: /var/log/celery
 celery_log_file: "{{ celery_log_file_dir }}/celery.log"
 celery_concurrency: 10
