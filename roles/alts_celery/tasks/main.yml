@@ -1,5 +1,58 @@
 ---
 
+- name: Check init container prerequisites for ALTS Docker workers
+  when:
+    - not ansible_check_mode
+    - celery_queues | default([]) | select('match', '^docker-') | list | length > 0
+  tags:
+    - celery-config
+    - update
+  block:
+    - name: Check for cgroup v2 on the worker
+      ansible.builtin.stat:
+        path: /sys/fs/cgroup/cgroup.controllers
+      register: alts_cgroup_controllers
+
+    - name: Require cgroup v2 on the worker
+      ansible.builtin.assert:
+        that: alts_cgroup_controllers.stat.exists
+        fail_msg: >-
+          ALTS Docker workers require cgroup v2 for init containers.
+          /sys/fs/cgroup/cgroup.controllers is missing.
+
+    - name: Read Docker server version as the Celery user
+      become: true
+      become_user: "{{ test_system_user }}"
+      ansible.builtin.command:
+        argv:
+          - docker
+          - version
+          - --format
+          - !unsafe '{{.Server.Version}}'
+      register: alts_docker_server_version
+      changed_when: false
+      failed_when: false
+
+    - name: Require Docker server 28.0 or newer
+      ansible.builtin.assert:
+        that:
+          - alts_docker_server_version.rc == 0
+          # ALTS compares the major and minor against INIT_CONTAINER_MIN_DOCKER_VERSION.
+          - >-
+            (alts_docker_server_version.stdout | trim | regex_findall('^[0-9]+[.][0-9]+')
+            | first | default('0.0')) is version('28.0', '>=')
+        fail_msg: >-
+          ALTS Docker workers require Docker server 28.0 or newer for init containers.
+          Running docker version as {{ test_system_user }} reported
+          '{{ alts_docker_server_version.stderr | default('', true)
+             or alts_docker_server_version.stdout | default('', true)
+             or alts_docker_server_version.msg | default('no server version') }}'
+          (exit code {{ alts_docker_server_version.rc }}).
+          {% if alts_docker_server_version.rc != 0 %}
+          Verify that the Docker CLI is installed, the daemon is running,
+          and {{ test_system_user }} can access it.
+          {% endif %}
+
 - name: Detect PowerTools (CRB) repository name
   set_fact:
     powertools_repository_name: powertools
