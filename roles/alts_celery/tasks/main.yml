@@ -28,7 +28,8 @@
           - docker
           - version
           - --format
-          - !unsafe '{{.Server.Version}}'
+          # Go template for docker, not Jinja; ansible-lint ignores !unsafe.
+          - !unsafe '{{.Server.Version}}'  # noqa: jinja[invalid]
       register: alts_docker_server_version
       changed_when: false
       failed_when: false
