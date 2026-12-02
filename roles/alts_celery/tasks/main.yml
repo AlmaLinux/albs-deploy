@@ -38,8 +38,10 @@
         that:
           - alts_docker_server_version.rc == 0
           # ALTS compares the major and minor against INIT_CONTAINER_MIN_DOCKER_VERSION.
+          # Docker built from source (ppc64le/s390x/aarch64 nodes) reports a
+          # leading "v", e.g. "v29.8.1", so allow an optional prefix.
           - >-
-            (alts_docker_server_version.stdout | trim | regex_findall('^[0-9]+[.][0-9]+')
+            (alts_docker_server_version.stdout | trim | regex_findall('^v?([0-9]+[.][0-9]+)')
             | first | default('0.0')) is version('28.0', '>=')
         fail_msg: >-
           ALTS Docker workers require Docker server 28.0 or newer for init containers.
