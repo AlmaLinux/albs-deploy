@@ -116,14 +116,19 @@ cleanup_yum_conf_docs_settings: {{ cleanup_yum_conf_docs_settings | bool }}
 {% if ignore_ansible_install_errors is defined %}
 ignore_ansible_install_errors: {{ ignore_ansible_install_errors | bool }}
 {% endif %}
-{% if docker_image_overrides is defined %}
-docker_image_overrides:
-{% for override in docker_image_overrides %}
-  - dist_name: "{{ override.dist_name }}"
-    dist_versions: {{ override.dist_versions | map('string') | list | to_json }}
-    platform: "{{ override.platform }}"
-    image: "{{ override.image }}"
+{% if docker_images is defined %}
+docker_images:
+{% for key, image in docker_images.items() %}
+  "{{ key }}": "{{ image }}"
 {% endfor %}
+{% endif %}
+{% if alts_service | default('') != 'scheduler' %}
+{% if tmt_el8_repository_url | default('', true) %}
+tmt_el8_repository_url: {{ tmt_el8_repository_url | to_json(ensure_ascii=false) }}
+{% endif %}
+{% if tmt_el8_repository_gpgkey | default('', true) %}
+tmt_el8_repository_gpgkey: {{ tmt_el8_repository_gpgkey | to_json(ensure_ascii=false) }}
+{% endif %}
 {% endif %}
 {% if worker_type == 'opennebula' %}
 tests_base_dir: "{{ opennebula_tests_base_dir }}"
