@@ -64,20 +64,43 @@
 - name: Detect PowerTools (CRB) repository name
   set_fact:
     powertools_repository_name: crb
-  when: "ansible_facts.os_family == 'RedHat' and ansible_facts.distribution_major_version == '9'"
+  when: "ansible_facts.os_family == 'RedHat' and ansible_facts.distribution_major_version | int >= 9"
 
+
+# EL10 ships only ansible-core; the full "ansible" package with the bundled
+# collections is not available there.
+- name: Detect Ansible package name
+  set_fact:
+    alts_ansible_package: "{{ 'ansible-core' if ansible_facts.distribution_major_version | int >= 10 else 'ansible' }}"
 
 - name: Install needed packages
   ansible.builtin.dnf:
     name: [
       "python3-pip", "python3-virtualenv", "librabbitmq",
-      "cmake", "libtool", "autoconf", "git", "ansible", "python3-devel",
+      "cmake", "libtool", "autoconf", "git", "{{ alts_ansible_package }}", "python3-devel",
       "rust", "cargo", "openssl-devel"
     ]
     state: present
     enablerepo:
       - epel
       - "{{ powertools_repository_name }}"
+
+# The worker runs test playbooks with ansible_connection=docker
+# (community.docker) and uses community.general modules. With ansible-core
+# those collections have to be installed separately.
+- name: Install Ansible collections needed by test playbooks
+  ansible.builtin.command:
+    argv:
+      - ansible-galaxy
+      - collection
+      - install
+      - --collections-path
+      - /usr/share/ansible/collections
+      - community.general
+      - community.docker
+  args:
+    creates: /usr/share/ansible/collections/ansible_collections/community/docker
+  when: alts_ansible_package == 'ansible-core'
 
 - name: Configure Celery user
   become: yes
