@@ -87,19 +87,17 @@
 
 # The worker runs test playbooks with ansible_connection=docker
 # (community.docker) and uses community.general modules. With ansible-core
-# those collections have to be installed separately.
+# those collections have to be installed separately. ansible-galaxy replaces
+# an installed version outside the range, so this also downgrades
+# collections that were installed without the pins.
 - name: Install Ansible collections needed by test playbooks
   ansible.builtin.command:
-    argv:
-      - ansible-galaxy
-      - collection
-      - install
-      - --collections-path
-      - /usr/share/ansible/collections
-      - community.general
-      - community.docker
-  args:
-    creates: /usr/share/ansible/collections/ansible_collections/community/docker
+    argv: >-
+      {{ ['ansible-galaxy', 'collection', 'install',
+          '--collections-path', '/usr/share/ansible/collections']
+         + alts_ansible_collections }}
+  register: alts_ansible_collections_install
+  changed_when: "'was installed successfully' in alts_ansible_collections_install.stdout"
   when: alts_ansible_package == 'ansible-core'
 
 - name: Configure Celery user

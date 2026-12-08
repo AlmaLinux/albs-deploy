@@ -4,6 +4,15 @@ celery_venv_dir: /home/{{ test_system_user }}/.venv-celery
 # Branch, tag or commit of ALTS to deploy. Without it the git module keeps
 # whatever branch is checked out on the node.
 alts_version: master
+# Collections for ansible-core on EL10 workers. EL10 has ansible-core 2.16,
+# the last one that manages EL8 test environments (Python 3.6). Newer
+# community.general and community.docker need ansible-core >= 2.17, and
+# community.general modules such as ini_file fail on Python 3.6 there.
+# The ansible.cfg of ALTS enables the ansible.posix.profile_tasks callback.
+alts_ansible_collections:
+  - community.general:>=11.0.0,<12.0.0
+  - community.docker:>=4.0.0,<5.0.0
+  - ansible.posix:>=2.0.0,<3.0.0
 plugin_cache_dir: "$HOME/.terraform.d/plugin-cache"
 opennebula_endpoint:
 opennebula_user:
